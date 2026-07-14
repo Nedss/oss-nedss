@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install checks on Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y shellcheck shfmt
+      - name: Install checks on macOS
+        if: runner.os == 'macOS'
+        run: brew install shellcheck shfmt
+      - name: Format
+        run: shfmt -d -i 2 bin lib tests
+      - name: ShellCheck
+        run: shellcheck -s bash bin/oss-skills lib/*.sh tests/*.sh tests/fixtures/codex
+      - name: Test
+        run: tests/run.sh
+      - name: Validate and build twice
+        run: |
+          bin/oss-skills validate
+          bin/oss-skills build --output /tmp/oss-skills-a
+          bin/oss-skills build --output /tmp/oss-skills-b
+          diff -ru /tmp/oss-skills-a /tmp/oss-skills-b

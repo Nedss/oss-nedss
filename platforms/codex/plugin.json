@@ -1,0 +1,18 @@
+{
+  "name": "oss-skills",
+  "version": "0.1.0",
+  "description": "Portable development workflows maintained by oss-nedss",
+  "author": {"name": "oss-nedss"},
+  "license": "MIT",
+  "keywords": ["skills", "development", "workflow"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OSS Skills",
+    "shortDescription": "Reusable development workflows",
+    "longDescription": "A versioned collection of portable development skills for Codex.",
+    "developerName": "oss-nedss",
+    "category": "Productivity",
+    "capabilities": ["Interactive", "Write"],
+    "defaultPrompt": ["Use my versioned development workflows."]
+  }
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Python Development"
+  short_description: "Build Python projects with uv, Ruff, and pytest"
+  default_prompt: "Use $python to implement this Python change with uv, Ruff, pytest, typing, and clear documentation."

@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -u
+state=${CODEX_FAKE_STATE:?CODEX_FAKE_STATE is required}
+mkdir -p "$state"
+printf '%s\n' "$*" >>"$state/calls"
+
+if [ "${1:-}" = plugin ] && [ "${2:-}" = marketplace ] && [ "${3:-}" = list ]; then
+  if [ -f "$state/root" ]; then
+    printf '{"marketplaces":[{"name":"oss-nedss","root":"%s"}]}\n' "$(sed -n '1p' "$state/root")"
+  else
+    printf '{"marketplaces":[]}\n'
+  fi
+elif [ "${1:-}" = plugin ] && [ "${2:-}" = marketplace ] && [ "${3:-}" = add ]; then
+  printf '%s\n' "${4:-}" >"$state/root"
+elif [ "${1:-}" = plugin ] && [ "${2:-}" = add ]; then
+  printf '%s\n' "${3:-}" >>"$state/installed"
+else
+  printf 'unexpected fake Codex command: %s\n' "$*" >&2
+  exit 1
+fi

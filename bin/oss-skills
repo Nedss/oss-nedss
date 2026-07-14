@@ -1,0 +1,198 @@
+#!/usr/bin/env bash
+set -u
+
+OSS_SKILLS_HOME=$(cd "$(dirname "$0")/.." && pwd -P)
+# Runtime paths are resolved from the executable location.
+# shellcheck disable=SC1091
+# shellcheck source=../lib/common.sh
+. "$OSS_SKILLS_HOME/lib/common.sh"
+# shellcheck disable=SC1091
+# shellcheck source=../lib/validate.sh
+. "$OSS_SKILLS_HOME/lib/validate.sh"
+# shellcheck disable=SC1091
+# shellcheck source=../lib/build.sh
+. "$OSS_SKILLS_HOME/lib/build.sh"
+# shellcheck disable=SC1091
+# shellcheck source=../lib/install.sh
+. "$OSS_SKILLS_HOME/lib/install.sh"
+# shellcheck disable=SC1091
+# shellcheck source=../lib/update.sh
+. "$OSS_SKILLS_HOME/lib/update.sh"
+# shellcheck disable=SC1091
+# shellcheck source=../lib/codex.sh
+. "$OSS_SKILLS_HOME/lib/codex.sh"
+
+oss_usage() {
+  cat <<'EOF'
+Usage:
+  oss-skills validate [--source DIR] [--plugin DIR]
+  oss-skills build [--source DIR] [--output DIR]
+  oss-skills install --destination DIR [--source DIR] [--replace]
+  oss-skills update --repo URL --ref REF --destination DIR
+  oss-skills setup
+  oss-skills sync
+  oss-skills version
+EOF
+}
+
+oss_need_value() {
+  if [ "$#" -lt 2 ] || [ -z "$2" ]; then
+    oss_error "missing value for $1"
+    exit 2
+  fi
+}
+
+command=${1:-help}
+[ "$#" -eq 0 ] || shift
+
+case $command in
+help | -h | --help)
+  oss_usage
+  ;;
+version | --version)
+  sed -n '1p' "$OSS_SKILLS_HOME/VERSION"
+  ;;
+validate)
+  source_dir=$OSS_SKILLS_HOME
+  plugin_dir=''
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+    --source)
+      oss_need_value "$@"
+      source_dir=$2
+      shift 2
+      ;;
+    --plugin)
+      oss_need_value "$@"
+      plugin_dir=$2
+      shift 2
+      ;;
+    *)
+      oss_error "unknown validate option: $1"
+      exit 2
+      ;;
+    esac
+  done
+  if [ -n "$plugin_dir" ]; then
+    oss_validate_plugin "$plugin_dir" || exit $?
+  else
+    oss_validate_source "$source_dir" || exit $?
+  fi
+  printf 'Validation succeeded\n'
+  ;;
+build)
+  source_dir=$OSS_SKILLS_HOME
+  output="$OSS_SKILLS_HOME/dist/plugins/oss-skills"
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+    --source)
+      oss_need_value "$@"
+      source_dir=$2
+      shift 2
+      ;;
+    --output)
+      oss_need_value "$@"
+      output=$2
+      shift 2
+      ;;
+    *)
+      oss_error "unknown build option: $1"
+      exit 2
+      ;;
+    esac
+  done
+  oss_build_plugin "$source_dir" "$output"
+  ;;
+install)
+  source_dir=$OSS_SKILLS_HOME
+  destination=''
+  replace=false
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+    --source)
+      oss_need_value "$@"
+      source_dir=$2
+      shift 2
+      ;;
+    --destination)
+      oss_need_value "$@"
+      destination=$2
+      shift 2
+      ;;
+    --replace)
+      replace=true
+      shift
+      ;;
+    *)
+      oss_error "unknown install option: $1"
+      exit 2
+      ;;
+    esac
+  done
+  [ -n "$destination" ] || {
+    oss_error "install requires --destination"
+    exit 2
+  }
+  oss_install_plugin "$source_dir" "$destination" "$replace"
+  ;;
+update)
+  repo=''
+  ref=''
+  destination=''
+  while [ "$#" -gt 0 ]; do
+    case $1 in
+    --repo)
+      oss_need_value "$@"
+      repo=$2
+      shift 2
+      ;;
+    --ref)
+      oss_need_value "$@"
+      ref=$2
+      shift 2
+      ;;
+    --destination)
+      oss_need_value "$@"
+      destination=$2
+      shift 2
+      ;;
+    *)
+      oss_error "unknown update option: $1"
+      exit 2
+      ;;
+    esac
+  done
+  if [ -z "$repo" ] || [ -z "$ref" ] || [ -z "$destination" ]; then
+    oss_error "update requires --repo, --ref, and --destination"
+    exit 2
+  fi
+  oss_update_plugin "$repo" "$ref" "$destination"
+  ;;
+setup)
+  if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
+    printf 'Usage: oss-skills setup\n'
+    exit 0
+  fi
+  [ "$#" -eq 0 ] || {
+    oss_error "setup accepts no options"
+    exit 2
+  }
+  oss_codex_setup "$OSS_SKILLS_HOME"
+  ;;
+sync)
+  if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then
+    printf 'Usage: oss-skills sync\n'
+    exit 0
+  fi
+  [ "$#" -eq 0 ] || {
+    oss_error "sync accepts no options"
+    exit 2
+  }
+  oss_sync "$OSS_SKILLS_HOME"
+  ;;
+*)
+  oss_error "unknown command: $command"
+  oss_usage >&2
+  exit 2
+  ;;
+esac

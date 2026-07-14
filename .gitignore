@@ -1,0 +1,7 @@
+/dist/
+/marketplace/plugins/
+/.tmp/
+*.backup.*
+*.swp
+.DS_Store
+SPECIFICATION.md
